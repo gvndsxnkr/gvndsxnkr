@@ -1,22 +1,20 @@
-### Hi, I'm Govind 👋
+<a href="https://gvndsxnkr.in"><img src="assets/hero.svg" alt="Govind Sankar: Full-Stack Software Engineer based in Kochi, India. Open to opportunities." width="100%"></a>
 
-Full-stack software engineer in Kochi, India. I build scalable backends, multi-tenant platforms and cross-platform web & mobile apps. Currently a Software Engineer at **TechTaliya Informatics**.
+<a href="https://gvndsxnkr.in/work"><img src="assets/btn-work.svg" alt="./explore-architecture"></a>
+<a href="https://gvndsxnkr.in/contact"><img src="assets/btn-contact.svg" alt="./get-in-touch"></a>
 
-🟢 Open to senior / mid-level full-stack roles. [Get in touch](https://gvndsxnkr.in/contact).
+### `// work` Selected work
 
-**Stack**
+- **[Multi-Tenant Central Operations Platform](https://gvndsxnkr.in/work/multi-tenant-ops-platform)**: isolated enterprise workflows with granular access control
+- **[Car Rental Platform](https://gvndsxnkr.in/work/car-rental-platform)**: four standalone services with automated cross-account deployments
+- **[Headless Skincare Storefront](https://gvndsxnkr.in/work/headless-skincare-storefront)**: Shopify Hydrogen on edge hosting
 
-- **Backend & data:** TypeScript · Node.js · NestJS · PostgreSQL · Redis · REST APIs
-- **Frontend & mobile:** Next.js · React · React Native · Flutter · Shopify Hydrogen · Tailwind CSS
-- **Cloud & ops:** AWS (RDS, S3, EC2) · GitHub Actions · Vercel · Arch Linux · Playwright
+[`all work →`](https://gvndsxnkr.in/work)
 
-**Selected work**
+### `// notes` Engineering notes
 
-- [Multi-Tenant Central Operations Platform](https://gvndsxnkr.in/work/multi-tenant-ops-platform): isolated enterprise workflows with granular access control
-- [Car Rental Platform](https://gvndsxnkr.in/work/car-rental-platform): four standalone services with automated cross-account deployments
-- [Headless Skincare Storefront](https://gvndsxnkr.in/work/headless-skincare-storefront): Shopify Hydrogen on edge hosting
-- [Real-Time Matchmaking App](https://gvndsxnkr.in/work/realtime-matchmaking-app): anonymous discovery and real-time chat on web and mobile
+[`read the notes →`](https://gvndsxnkr.in/notes)
 
-[All projects →](https://gvndsxnkr.in/work) · [Notes →](https://gvndsxnkr.in/notes)
+### `// contact` Let's talk
 
-**Elsewhere:** [gvndsxnkr.in](https://gvndsxnkr.in) · [LinkedIn](https://linkedin.com/in/gvndsxnkr) · [X](https://x.com/gvndsxnkr)
+Hiring a full-stack engineer? [`./contact`](https://gvndsxnkr.in/contact) · [LinkedIn](https://linkedin.com/in/gvndsxnkr) · [X](https://x.com/gvndsxnkr)
