@@ -1,76 +1,84 @@
-# Builds the GitHub profile README header + buttons in the site's hero style.
-# GitHub serves README SVGs as <img>, which can't load web fonts, so the site's woff2 subsets are inlined.
-import base64, sys
+# Builds the profile README images in the style of gvndsxnkr.in, from the site's own content and fonts.
+# Usage: python3 scripts/build_readme_svgs.py <path-to-site-repo> assets
+# The site must have been built (`next build` or `next dev`) so .next/ holds its font files.
+# GitHub serves README SVGs as <img>, which can't load web fonts or follow links, so fonts are inlined
+# and each clickable thing is its own image wrapped in a link in README.md.
+import base64, json, re, sys, textwrap
+from html import escape
 from pathlib import Path
 
-media = Path(sys.argv[1])  # <site>/.next/static/media
-out = Path(sys.argv[2])
-FONTS = {
-    "Space Grotesk": "237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
-    "IBM Plex Sans": "48eea41d8317494f-s.p.0wiir8udbzjvx.woff2",
-    "JetBrains Mono": "9a321a2c78eff0b5-s.p.1bkzbscqrt8rl.woff2",
-}
+site, out = Path(sys.argv[1]), Path(sys.argv[2])
+data = json.loads((site / "src/app/portfolio.json").read_text())
+profile, projects, notes, skills = data["profile"], data["projects"], data["notes"], data["skills"]
 
-def face(*families):
-    return "".join(
-        f"@font-face{{font-family:'{f}';src:url(data:font/woff2;base64,{base64.b64encode((media / FONTS[f]).read_bytes()).decode()}) format('woff2');font-weight:100 900}}"
-        for f in families
-    )
+# next/font emits one @font-face per subset; the basic-latin one has `unicode-range:U+??`.
+css = "".join(p.read_text() for p in (site / ".next/static").rglob("*.css"))
+FONTS = {}
+for rule in css.split("}"):
+    if "@font-face" in rule and "U+??," in rule:
+        fam = re.search(r"font-family:([^;]+);", rule).group(1).strip("'\"")
+        FONTS[fam] = site / ".next/static/media" / re.search(r"url\(\.\./media/([^)]+)\)", rule).group(1)
+assert {"Space Grotesk", "IBM Plex Sans", "JetBrains Mono"} <= FONTS.keys(), f"fonts not found in .next: {FONTS}"
 
 BG, FG, ACCENT, PANEL = "#0b0c0a", "#e9ebe4", "#c5f24a", "#121410"
 LINE = "rgba(233,235,228,0.1)"
-MONO = "'JetBrains Mono',ui-monospace,monospace"
-DISPLAY = "'Space Grotesk',ui-sans-serif,sans-serif"
-SANS = "'IBM Plex Sans',ui-sans-serif,sans-serif"
+W = 1000
 
-# Mirrors the `spec` panel on the home page; values pre-wrapped to fit the column.
+def svg(h, label, body, fonts=("Space Grotesk", "IBM Plex Sans", "JetBrains Mono"), w=W, bg=True, extra_css="", square=""):
+    """square: "top" and/or "bottom" corners drawn square, so stacked cards join into one block."""
+    faces = "".join(
+        f"@font-face{{font-family:'{f}';src:url(data:font/woff2;base64,{base64.b64encode(FONTS[f].read_bytes()).decode()}) format('woff2');font-weight:100 900}}"
+        for f in fonts
+    )
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(label)}">
+<style>{faces}
+.mono{{font-family:'JetBrains Mono',ui-monospace,monospace}}
+.display{{font-family:'Space Grotesk',ui-sans-serif,sans-serif}}
+.sans{{font-family:'IBM Plex Sans',ui-sans-serif,sans-serif}}
+.up{{animation:up .7s cubic-bezier(.2,.7,.2,1) both}}
+@keyframes up{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
+{extra_css}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+</style>
+{f'<rect width="{w}" height="{h}" rx="12" fill="{BG}"/>' if bg else ""}
+{f'<rect width="{w}" height="12" fill="{BG}"/>' if "top" in square else ""}
+{f'<rect y="{h - 12}" width="{w}" height="12" fill="{BG}"/>' if "bottom" in square else ""}
+{body}
+</svg>'''
+
+def t(x, y, s, cls, size, op=1, fill=FG, extra=""):
+    return f'<text x="{x}" y="{y}" class="{cls}" font-size="{size}" fill="{fill}" fill-opacity="{op}" {extra}>{escape(s)}</text>'
+
+def heading(label, title, more=None):
+    """The site's Section heading: `// label` in accent mono, title in display type, optional `more →` link text."""
+    parts = [t(40, 52, f"// {label}", "mono", 13, fill=ACCENT),
+             t(40, 92, title, "display", 32, extra='font-weight="600" letter-spacing="-0.64"')]
+    if more:
+        parts.append(t(W - 40, 90, f"{more} →", "mono", 13, op=.7, extra='text-anchor="end"'))
+    return "".join(parts)
+
+# ---- hero: mirrors the home page hero ----
 spec = [
-    ("based", ["Kochi, Kerala, India"]),
-    ("backend", ["TypeScript, Node.js, NestJS,", "PostgreSQL"]),
-    ("frontend", ["Next.js, React,", "React Native (CLI & Expo)"]),
-    ("infra", ["AWS (RDS, S3, EC2), GitHub", "Actions CI/CD, Vercel"]),
+    ("based", profile["location"]),
+    ("backend", ", ".join(skills["backendAndData"][:4])),
+    ("frontend", ", ".join(skills["frontendAndMobile"][:3])),
+    ("infra", ", ".join(skills["cloudDevOpsAndSystems"][:3])),
 ]
-bio = [
-    "Architecting scalable backend systems, multi-tenant platforms,",
-    "and cross-platform web & mobile applications. Currently a",
-    "Software Engineer at TechTaliya Informatics.",
-]
-
-W, H = 1000, 480
-px, py, pw = 588, 150, 372
+first, last = profile["name"].split(" ", 1)
+open_ = profile["availability"]["status"] == "open_to_opportunities"
+H, px, py, pw = 480, 588, 150, 372
 rows, y = [], py + 44
-for i, (k, vs) in enumerate(spec):
-    h = 22 + 18 * len(vs)
-    rows.append(f'<g class="row" style="animation-delay:{1.5 + i * 0.12:.2f}s">')
+for i, (k, v) in enumerate(spec):
+    vs = textwrap.wrap(v, 33)
+    rows.append(f'<g class="up" style="animation-delay:{1.5 + i * .12:.2f}s">')
     if i:
         rows.append(f'<line x1="{px}" x2="{px + pw}" y1="{y}" y2="{y}" stroke="{LINE}"/>')
-    rows.append(f'<text x="{px + 20}" y="{y + 25}" class="mono k">{k}</text>')
-    rows += [f'<text x="{px + 108}" y="{y + 25 + j * 18}" class="mono v">{v.replace("&", "&amp;")}</text>' for j, v in enumerate(vs)]
+    rows.append(t(px + 20, y + 25, k, "mono", 12.5, .4))
+    rows += [t(px + 108, y + 25 + j * 18, s, "mono", 12.5, .8) for j, s in enumerate(vs)]
     rows.append("</g>")
-    y += h
-ph = y - py
-
-hero = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Govind Sankar, Full-Stack Software Engineer">
-<style>{face("Space Grotesk", "IBM Plex Sans", "JetBrains Mono")}
-.mono{{font-family:{MONO}}}
-.prompt{{font-size:14px;fill:{FG};fill-opacity:.5}}
-.name{{font-family:{DISPLAY};font-size:96px;font-weight:700;letter-spacing:-4.3px;fill:{FG}}}
-.head{{font-family:{DISPLAY};font-size:22px;font-weight:500;fill:{FG};fill-opacity:.85}}
-.bio{{font-family:{SANS};font-size:15.5px;fill:{FG};fill-opacity:.6}}
-.k{{font-size:12.5px;fill:{FG};fill-opacity:.4}}
-.v{{font-size:12.5px;fill:{FG};fill-opacity:.8}}
-.st{{font-size:12.5px;fill:{FG};fill-opacity:.5}}
-#type{{animation:type .6s steps(6) .2s both}}
-.up{{animation:up .7s cubic-bezier(.2,.7,.2,1) both}}
-.row{{animation:up .5s ease-out both}}
-#cursor{{animation:blink 1s steps(1) infinite}}
-#pulse{{animation:pulse 2s ease-in-out infinite;transform-origin:{px + 22}px {py + 22}px}}
-@keyframes type{{from{{width:0}}to{{width:56px}}}}
-@keyframes up{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
-@keyframes blink{{50%{{opacity:0}}}}
-@keyframes pulse{{50%{{opacity:.35;transform:scale(.7)}}}}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}#type{{width:56px}}}}
-</style>
+    y += 22 + 18 * len(vs)
+bio = textwrap.wrap(profile["bio"], 62)
+hero = svg(H, f"{profile['name']}, {profile['headline']}", f'''
 <defs>
 <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="{FG}" fill-opacity=".12"/></pattern>
 <radialGradient id="fade" cx=".3" cy=".4" r=".75" gradientTransform="translate(.3 .4) scale(1 .6) translate(-.3 -.4)"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -78,35 +86,85 @@ hero = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" view
 <clipPath id="typeclip"><rect id="type" x="58" y="80" width="56" height="24"/></clipPath>
 <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect width="{W}" height="{H}" rx="12" fill="{BG}"/>
 <rect width="{W}" height="{H}" fill="url(#dots)" mask="url(#m)"/>
-<text x="40" y="98" class="mono prompt"><tspan fill="{ACCENT}" fill-opacity="1">$</tspan></text>
-<text x="58" y="98" class="mono prompt" clip-path="url(#typeclip)">whoami</text>
-<g class="up" style="animation-delay:.7s"><text x="36" y="196" class="name">Govind</text></g>
-<g class="up" style="animation-delay:.82s"><text x="36" y="287" class="name">Sankar<tspan id="cursor" fill="{ACCENT}">_</tspan></text></g>
-<g class="up" style="animation-delay:1.1s"><text x="40" y="340" class="head">Full-Stack Software Engineer</text></g>
-<g class="up" style="animation-delay:1.25s">{"".join(f'<text x="40" y="{378 + i * 25}" class="bio">{l.replace("&", "&amp;")}</text>' for i, l in enumerate(bio))}</g>
+{t(40, 98, "$", "mono", 14, fill=ACCENT)}
+<g clip-path="url(#typeclip)">{t(58, 98, "whoami", "mono", 14, .5)}</g>
+<g class="up" style="animation-delay:.7s">{t(36, 196, first, "display name", 96)}</g>
+<g class="up" style="animation-delay:.82s"><text x="36" y="287" class="display name" font-size="96" fill="{FG}">{escape(last)}<tspan id="cursor" fill="{ACCENT}">_</tspan></text></g>
+<g class="up" style="animation-delay:1.1s">{t(40, 340, profile["headline"], "display", 22, .85, extra='font-weight="500"')}</g>
+<g class="up" style="animation-delay:1.25s">{"".join(t(40, 378 + i * 25, s, "sans", 15.5, .6) for i, s in enumerate(bio))}</g>
 <g class="up" style="animation-delay:1.35s">
-<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="10" fill="{PANEL}" stroke="{LINE}"/>
-<circle id="pulse" cx="{px + 22}" cy="{py + 22}" r="4" fill="{ACCENT}" filter="url(#glow)"/>
-<text x="{px + 36}" y="{py + 26}" class="mono st">status: open to opportunities</text>
+<rect x="{px}" y="{py}" width="{pw}" height="{y - py}" rx="10" fill="{PANEL}" stroke="{LINE}"/>
+<circle id="pulse" cx="{px + 22}" cy="{py + 22}" r="4" fill="{ACCENT if open_ else FG}" fill-opacity="{1 if open_ else .3}" filter="url(#glow)"/>
+{t(px + 36, py + 26, "status: open to opportunities" if open_ else "status: not looking", "mono", 12.5, .5)}
 <line x1="{px}" x2="{px + pw}" y1="{py + 44}" y2="{py + 44}" stroke="{LINE}"/>
 {"".join(rows)}
-</g>
-</svg>'''
+</g>''', extra_css=f'''.name{{font-weight:700;letter-spacing:-4.3px}}
+#type{{animation:type .6s steps(6) .2s both}}
+#cursor{{animation:blink 1s steps(1) infinite}}
+#pulse{{animation:pulse 2s ease-in-out infinite;transform-origin:{px + 22}px {py + 22}px}}
+@keyframes type{{from{{width:0}}to{{width:56px}}}}
+@keyframes blink{{50%{{opacity:0}}}}
+@keyframes pulse{{50%{{opacity:.35;transform:scale(.7)}}}}
+@media (prefers-reduced-motion:reduce){{#type{{width:56px}}}}''')
 
 def button(label, solid):
     w = round(len(label) * 7.85) + 42
     fill, text, stroke = (ACCENT, BG, "none") if solid else (BG, FG, "rgba(233,235,228,0.18)")
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="44" viewBox="0 0 {w} 44" role="img" aria-label="{label}">
-<style>{face("JetBrains Mono")}</style>
-<rect x=".5" y=".5" width="{w - 1}" height="43" rx="6" fill="{fill}" stroke="{stroke}"/>
-<text x="{w / 2}" y="27" text-anchor="middle" font-family="{MONO}" font-size="13" font-weight="500" fill="{text}">{label}</text>
-</svg>'''
+    return svg(44, label, f'''<rect x=".5" y=".5" width="{w - 1}" height="43" rx="6" fill="{fill}" stroke="{stroke}"/>
+{t(w / 2, 27, label, "mono", 13, fill=text, extra='text-anchor="middle" font-weight="500"')}''', fonts=("JetBrains Mono",), w=w, bg=False)
+
+# ---- work: one linked card per project, like the home page ProjectRow ----
+def project(p, i, last):
+    summary = textwrap.wrap(p["summary"], 92)
+    ty = 120 + 24 * len(summary) + 10
+    tags = "".join(f'<tspan dx="{12 if j else 0}" fill-opacity=".25">#</tspan><tspan fill-opacity=".55">{escape(s)}</tspan>' for j, s in enumerate(p["tags"][:5]))
+    nda = f'<tspan dx="8" fill="{ACCENT}" fill-opacity=".8">[nda]</tspan>' if p["isStealth"] else ""
+    return svg(ty + 34, p["title"], f'''<line x1="40" x2="{W - 40}" y1="0.5" y2="0.5" stroke="{LINE}"/>
+<g class="up">
+{t(40, 54, f"{i + 1:02d}", "mono", 13, .35)}
+<text x="96" y="54" class="mono" font-size="12" fill="{FG}" fill-opacity=".45">{escape(p["category"])}{nda}</text>
+{t(96, 88, p["title"], "display", 22, extra='font-weight="600" letter-spacing="-0.22"')}
+{"".join(t(96, 120 + j * 24, s, "sans", 15, .6) for j, s in enumerate(summary))}
+<text x="96" y="{ty}" class="mono" font-size="12" fill="{FG}">{tags}</text>
+{t(W - 40, 58, "→", "mono", 18, .3, extra='text-anchor="end"')}
+</g>''', square="top" if last else "top bottom")
+
+# ---- notes: heading + rows like the home page list ----
+def notes_card():
+    rows, y = [], 130
+    for n in notes[:3]:
+        rows.append(f'<line x1="40" x2="{W - 40}" y1="{y}" y2="{y}" stroke="{LINE}"/>')
+        rows.append(t(40, y + 34, n["title"], "sans", 15, .85))
+        rows.append(t(W - 40, y + 34, n["readTime"], "mono", 13.5, .4, extra='text-anchor="end"'))
+        y += 56
+    rows.append(f'<line x1="40" x2="{W - 40}" y1="{y}" y2="{y}" stroke="{LINE}"/>')
+    return svg(y + 36, "Engineering notes", f'<g class="up">{heading("notes", "Engineering notes", "all notes")}{"".join(rows)}</g>')
+
+# ---- contact: heading + the "Hiring a full-stack engineer?" panel ----
+def contact_card():
+    aside = textwrap.wrap(f"Open to: {'; '.join(profile['availability']['tracks'])}.", 34)
+    ax, ay, aw, ah = 420, 40, W - 460, 120
+    return svg(200, "Let's talk", f'''<g class="up">{heading("contact", "Let's talk")}
+{"".join(t(40, 128 + j * 22, s, "sans", 14, .5) for j, s in enumerate(aside))}
+<rect x="{ax}" y="{ay}" width="{aw}" height="{ah}" rx="10" fill="{PANEL}" stroke="{LINE}"/>
+{t(ax + 32, ay + 68, "Hiring a full-stack engineer?", "display", 24, extra='font-weight="500"')}
+<rect x="{ax + aw - 132}" y="{ay + 38}" width="100" height="44" rx="6" fill="{ACCENT}"/>
+{t(ax + aw - 82, ay + 65, "./contact", "mono", 13, fill=BG, extra='text-anchor="middle" font-weight="500"')}
+</g>''')
 
 out.mkdir(parents=True, exist_ok=True)
-(out / "hero.svg").write_text(hero)
-(out / "btn-work.svg").write_text(button("./explore-architecture", True))
-(out / "btn-contact.svg").write_text(button("./get-in-touch", False))
-assert "Sankar" in hero and hero.count("<g") == hero.count("</g>"), "malformed hero svg"
-print("ok", {p.name: p.stat().st_size for p in out.glob("*.svg")})
+files = {
+    "hero.svg": hero,
+    "btn-work.svg": button("./explore-architecture", True),
+    "btn-contact.svg": button("./get-in-touch", False),
+    "work.svg": svg(130, "Selected work", f'<g class="up">{heading("work", "Selected work", "all work")}</g>', square="bottom"),
+    "notes.svg": notes_card(),
+    "contact.svg": contact_card(),
+}
+for i, p in enumerate(projects[:3]):  # same three as the home page; README.md links them in this order
+    files[f"project-{i + 1}.svg"] = project(p, i, i == 2)
+for name, body in files.items():
+    assert body.count("<g") == body.count("</g>"), f"malformed {name}"
+    (out / name).write_text(body)
+print("built", ", ".join(files), "| projects:", ", ".join(p["id"] for p in projects[:3]))
