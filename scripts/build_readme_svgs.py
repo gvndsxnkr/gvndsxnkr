@@ -46,12 +46,21 @@ def svg(h, label, body, fonts=("Space Grotesk", "IBM Plex Sans", "JetBrains Mono
 def t(x, y, s, cls, size, op=1, fill=FG, extra=""):
     return f'<text x="{x}" y="{y}" class="{cls}" font-size="{size}" fill="{fill}" fill-opacity="{op}" {extra}>{escape(s)}</text>'
 
+# Lucide icons the site uses (lucide-react, 24x24 grid, stroke 2).
+ICONS = {"arrow-right": ["M5 12h14", "m12 5 7 7-7 7"], "arrow-up-right": ["M7 7h10v10", "M7 17 17 7"]}
+
+def icon(name, x, y, size, op=1, color=FG):
+    paths = "".join(f'<path d="{d}"/>' for d in ICONS[name])
+    return (f'<g transform="translate({x} {y}) scale({size / 24})" fill="none" stroke="{color}" stroke-opacity="{op}" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{paths}</g>')
+
 def heading(label, title, more=None):
-    """The site's Section heading: `// label` in accent mono, title in display type, optional `more →` link text."""
+    """The site's Section heading: `// label` in accent mono, title in display type, optional `more` link with arrow."""
     parts = [t(40, 52, f"// {label}", "mono", 13, fill=ACCENT),
              t(40, 92, title, "display", 32, extra='font-weight="600" letter-spacing="-0.64"')]
     if more:
-        parts.append(t(W - 40, 90, f"{more} →", "mono", 13, op=.7, extra='text-anchor="end"'))
+        parts.append(t(W - 62, 90, more, "mono", 13, op=.7, extra='text-anchor="end"'))
+        parts.append(icon("arrow-right", W - 54, 79, 14, .7))
     return "".join(parts)
 
 # ---- hero: mirrors the home page hero ----
@@ -123,7 +132,7 @@ def project(p, i):
 {t(96, 88, p["title"], "display", 22, extra='font-weight="600" letter-spacing="-0.22"')}
 {"".join(t(96, 120 + j * 24, s, "sans", 15, .6) for j, s in enumerate(summary))}
 <text x="96" y="{ty}" class="mono" font-size="12" fill="{FG}">{tags}</text>
-{t(W - 40, 58, "→", "mono", 18, .3, extra='text-anchor="end"')}
+{icon("arrow-right", W - 58, 42, 18, .3)}
 </g>''')
 
 # ---- notes: heading + rows like the home page list ----
@@ -158,6 +167,14 @@ files = {
     "notes.svg": notes_card(),
     "contact.svg": contact_card(),
 }
+# Contact page social rows; GitHub is skipped since the README already lives there.
+for label, href in profile["contact"]["socials"].items():
+    if label != "github":
+        files[f"social-{label}.svg"] = svg(64, f"{label}: {href}", f'''<g class="up">
+{t(40, 37, label, "mono", 14, .4)}
+{t(156, 37, href.replace("https://", ""), "mono", 14, .85)}
+{icon("arrow-up-right", W - 56, 24, 16, .3)}
+</g>''', fonts=("JetBrains Mono",))
 for i, p in enumerate(projects[:3]):  # same three as the home page; README.md links them in this order
     files[f"project-{i + 1}.svg"] = project(p, i)
 for name, body in files.items():

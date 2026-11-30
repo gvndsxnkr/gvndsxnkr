@@ -11,3 +11,5 @@
 <a href="https://gvndsxnkr.in/notes"><img src="assets/notes.svg" alt="Engineering notes" width="100%"></a>
 
 <a href="https://gvndsxnkr.in/contact"><img src="assets/contact.svg" alt="Let's talk: hiring a full-stack engineer? Contact Govind" width="100%"></a>
+<a href="https://linkedin.com/in/gvndsxnkr"><img src="assets/social-linkedin.svg" alt="LinkedIn: linkedin.com/in/gvndsxnkr" width="100%"></a>
+<a href="https://x.com/gvndsxnkr"><img src="assets/social-x.svg" alt="X: x.com/gvndsxnkr" width="100%"></a>
