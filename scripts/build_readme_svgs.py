@@ -3,7 +3,7 @@
 # The site must have been built (`next build` or `next dev`) so .next/ holds its font files.
 # GitHub serves README SVGs as <img>, which can't load web fonts or follow links, so fonts are inlined
 # and each clickable thing is its own image wrapped in a link in README.md.
-import base64, json, re, sys, textwrap
+import base64, hashlib, json, re, sys, textwrap
 from html import escape
 from pathlib import Path
 
@@ -177,7 +177,17 @@ for label, href in profile["contact"]["socials"].items():
 </g>''', fonts=("JetBrains Mono",))
 for i, p in enumerate(projects[:3]):  # same three as the home page; README.md links them in this order
     files[f"project-{i + 1}.svg"] = project(p, i)
+# GitHub's raw CDN ignores query strings and caches by path, so each file name carries a content hash:
+# a changed image gets a new URL, and README.md (next to the assets folder) is repointed to it.
+readme = out.parent / "README.md"
+md = readme.read_text()
 for name, body in files.items():
     assert body.count("<g") == body.count("</g>"), f"malformed {name}"
-    (out / name).write_text(body)
+    stem = name.removesuffix(".svg")
+    hashed = f"{stem}.{hashlib.sha256(body.encode()).hexdigest()[:8]}.svg"
+    for old in [out / name, *out.glob(f"{stem}.????????.svg")]:
+        old.unlink(missing_ok=True)
+    (out / hashed).write_text(body)
+    md = re.sub(rf'{out.name}/{re.escape(stem)}(\.[0-9a-f]{{8}})?\.svg(\?v=\d+)?"', f'{out.name}/{hashed}"', md)
+readme.write_text(md)
 print("built", ", ".join(files), "| projects:", ", ".join(p["id"] for p in projects[:3]))
