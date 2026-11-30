@@ -17,8 +17,6 @@
 </style>
 <rect width="1000" height="480" rx="12" fill="#0b0c0a"/>
 
-
-
 <defs>
 <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#e9ebe4" fill-opacity=".12"/></pattern>
 <radialGradient id="fade" cx=".3" cy=".4" r=".75" gradientTransform="translate(.3 .4) scale(1 .6) translate(-.3 -.4)"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>

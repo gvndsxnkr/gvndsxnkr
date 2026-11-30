@@ -9,9 +9,6 @@
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1000" height="212" rx="12" fill="#0b0c0a"/>
-<rect width="1000" height="12" fill="#0b0c0a"/>
-<rect y="200" width="1000" height="12" fill="#0b0c0a"/>
-<line x1="40" x2="960" y1="0.5" y2="0.5" stroke="rgba(233,235,228,0.1)"/>
 <g class="up">
 <text x="40" y="54" class="mono" font-size="13" fill="#e9ebe4" fill-opacity="0.35" >02</text>
 <text x="96" y="54" class="mono" font-size="12" fill="#e9ebe4" fill-opacity=".45">Commerce &amp; Marketplaces</text>

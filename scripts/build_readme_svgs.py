@@ -24,8 +24,7 @@ BG, FG, ACCENT, PANEL = "#0b0c0a", "#e9ebe4", "#c5f24a", "#121410"
 LINE = "rgba(233,235,228,0.1)"
 W = 1000
 
-def svg(h, label, body, fonts=("Space Grotesk", "IBM Plex Sans", "JetBrains Mono"), w=W, bg=True, extra_css="", square=""):
-    """square: "top" and/or "bottom" corners drawn square, so stacked cards join into one block."""
+def svg(h, label, body, fonts=("Space Grotesk", "IBM Plex Sans", "JetBrains Mono"), w=W, bg=True, extra_css=""):
     faces = "".join(
         f"@font-face{{font-family:'{f}';src:url(data:font/woff2;base64,{base64.b64encode(FONTS[f].read_bytes()).decode()}) format('woff2');font-weight:100 900}}"
         for f in fonts
@@ -41,8 +40,6 @@ def svg(h, label, body, fonts=("Space Grotesk", "IBM Plex Sans", "JetBrains Mono
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 {f'<rect width="{w}" height="{h}" rx="12" fill="{BG}"/>' if bg else ""}
-{f'<rect width="{w}" height="12" fill="{BG}"/>' if "top" in square else ""}
-{f'<rect y="{h - 12}" width="{w}" height="12" fill="{BG}"/>' if "bottom" in square else ""}
 {body}
 </svg>'''
 
@@ -115,20 +112,19 @@ def button(label, solid):
 {t(w / 2, 27, label, "mono", 13, fill=text, extra='text-anchor="middle" font-weight="500"')}''', fonts=("JetBrains Mono",), w=w, bg=False)
 
 # ---- work: one linked card per project, like the home page ProjectRow ----
-def project(p, i, last):
+def project(p, i):
     summary = textwrap.wrap(p["summary"], 92)
     ty = 120 + 24 * len(summary) + 10
     tags = "".join(f'<tspan dx="{12 if j else 0}" fill-opacity=".25">#</tspan><tspan fill-opacity=".55">{escape(s)}</tspan>' for j, s in enumerate(p["tags"][:5]))
     nda = f'<tspan dx="8" fill="{ACCENT}" fill-opacity=".8">[nda]</tspan>' if p["isStealth"] else ""
-    return svg(ty + 34, p["title"], f'''<line x1="40" x2="{W - 40}" y1="0.5" y2="0.5" stroke="{LINE}"/>
-<g class="up">
+    return svg(ty + 34, p["title"], f'''<g class="up">
 {t(40, 54, f"{i + 1:02d}", "mono", 13, .35)}
 <text x="96" y="54" class="mono" font-size="12" fill="{FG}" fill-opacity=".45">{escape(p["category"])}{nda}</text>
 {t(96, 88, p["title"], "display", 22, extra='font-weight="600" letter-spacing="-0.22"')}
 {"".join(t(96, 120 + j * 24, s, "sans", 15, .6) for j, s in enumerate(summary))}
 <text x="96" y="{ty}" class="mono" font-size="12" fill="{FG}">{tags}</text>
 {t(W - 40, 58, "→", "mono", 18, .3, extra='text-anchor="end"')}
-</g>''', square="top" if last else "top bottom")
+</g>''')
 
 # ---- notes: heading + rows like the home page list ----
 def notes_card():
@@ -158,12 +154,12 @@ files = {
     "hero.svg": hero,
     "btn-work.svg": button("./explore-architecture", True),
     "btn-contact.svg": button("./get-in-touch", False),
-    "work.svg": svg(130, "Selected work", f'<g class="up">{heading("work", "Selected work", "all work")}</g>', square="bottom"),
+    "work.svg": svg(130, "Selected work", f'<g class="up">{heading("work", "Selected work", "all work")}</g>'),
     "notes.svg": notes_card(),
     "contact.svg": contact_card(),
 }
 for i, p in enumerate(projects[:3]):  # same three as the home page; README.md links them in this order
-    files[f"project-{i + 1}.svg"] = project(p, i, i == 2)
+    files[f"project-{i + 1}.svg"] = project(p, i)
 for name, body in files.items():
     assert body.count("<g") == body.count("</g>"), f"malformed {name}"
     (out / name).write_text(body)
